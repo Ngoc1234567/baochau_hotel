@@ -13,7 +13,7 @@ function bch_tariffs() {
 }
 
 function bch_stay_note() {
-    return 'Nghỉ ngày đêm: nhận phòng từ 13:00, trả phòng trước hoặc đúng 12:00 ngày trả. Giá tính cho 1 phòng mỗi đêm, trong sức chứa quy định.';
+    return 'Nghỉ qua đêm: Nhận phòng từ 13:00 hôm trước, trả phòng trước 12:00 trưa hôm sau. Giá niêm yết tính theo 1 phòng/đêm (áp dụng đúng số người quy định).';
 }
 
 function bch_tariff_panel() {
@@ -26,7 +26,7 @@ function bch_tariff_panel() {
         <p><?php echo esc_html(bch_stay_note()); ?></p>
         <form method="get" action="#bang-gia" class="tariff-estimate">
             <?php if (!get_option('permalink_structure')): ?><input type="hidden" name="page_id" value="<?php echo esc_attr(get_queried_object_id()); ?>"><?php endif; ?>
-            <label>Tính thử số đêm <input type="number" name="estimate_nights" min="1" max="30" value="<?php echo esc_attr($nights); ?>" required></label>
+            <label>Số ngày lưu trú <input type="number" name="estimate_nights" min="1" max="30" value="<?php echo esc_attr($nights); ?>" required></label>
             <button type="submit">Xem tiền phòng</button>
         </form>
         <div class="tariff-scroll" role="region" aria-label="Giá nghỉ ngày đêm" tabindex="0">
