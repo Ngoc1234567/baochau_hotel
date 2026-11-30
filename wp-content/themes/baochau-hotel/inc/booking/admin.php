@@ -1,6 +1,10 @@
 <?php
 defined('ABSPATH') || exit;
 add_action('admin_enqueue_scripts',function () {
+    $page=sanitize_key($_GET['page']??'');
+    if (($page==='bch-bookings' && current_user_can('bch_manage_bookings')) || ($page==='bch-rooms' && current_user_can('manage_options'))) {
+        wp_enqueue_style('bch-admin-management',get_template_directory_uri().'/assets/admin-management.css',[],filemtime(get_template_directory().'/assets/admin-management.css'));
+    }
     if (($_GET['page']??'')==='bch-settings' && current_user_can('manage_options')) {
         wp_enqueue_media();
         wp_enqueue_script('bch-settings',get_template_directory_uri().'/assets/admin-settings.js',['media-views'],'1.0.0',true);
@@ -119,21 +123,22 @@ function bch_admin_rooms() {
             }
         } catch (Throwable $e) { bch_admin_error($e); }
     }
-    echo '<div class="wrap"><h1>Hạng phòng</h1><p>Chọn 3–5 ảnh cho mỗi hạng phòng từ thư viện hoặc tải ảnh mới. Ảnh đầu tiên là ảnh đại diện. Không có ảnh sẽ dùng ảnh mặc định.</p><p><a href="?page=bch-rooms">+ Thêm hạng phòng</a></p>';
+    echo '<div class="wrap bch-admin bch-admin-rooms"><div class="bch-page-header"><div><h1>Hạng phòng</h1><p>Quản lý số lượng, giá bán và hình ảnh của từng hạng phòng.</p></div><a class="button button-primary" href="'.esc_url(admin_url('admin.php?page=bch-rooms')).'#bch-room-editor">+ Thêm hạng phòng</a></div>';
     $all_rooms=bch_rooms(true);
     $deleted=array_map('intval',get_option('bch_deleted_rooms',[]));
     $trash=($_GET['view']??'')==='trash';
     $rooms=array_values(array_filter($all_rooms,fn($room)=>in_array((int)$room->id,$deleted,true)===$trash));
-    echo '<p><a href="'.esc_url(admin_url('admin.php?page=bch-rooms')).'">Danh sách hạng phòng</a> | <a href="'.esc_url(admin_url('admin.php?page=bch-rooms&view=trash')).'">Thùng rác ('.count($deleted).')</a></p>';
+    echo '<nav class="bch-filters" aria-label="Lọc hạng phòng"><a '.(!$trash?'aria-current="page" ':'').'href="'.esc_url(admin_url('admin.php?page=bch-rooms')).'">Danh sách hạng phòng</a><a '.($trash?'aria-current="page" ':'').'href="'.esc_url(admin_url('admin.php?page=bch-rooms&view=trash')).'">Thùng rác ('.count($deleted).')</a></nav>';
     $retired=array_map('intval',get_option('bch_retired_rooms',[]));
     $current=array_filter($all_rooms,fn($room)=>!in_array((int)$room->id,array_merge($retired,$deleted),true));
-    echo '<p><strong>'.count($current).' hạng phòng · '.array_sum(array_map(fn($room)=>(int)$room->quantity,$current)).' phòng tổng cộng</strong> (không tính hạng đã lưu trữ).</p>';
-    echo '<div style="overflow-x:auto"><table class="widefat striped"><caption class="screen-reader-text">Danh sách hạng phòng Bảo Châu</caption><thead><tr><th scope="col">Hạng phòng</th><th scope="col">Loại giường</th><th scope="col">Số phòng</th><th scope="col">Sức chứa / phòng</th><th scope="col">Giá / đêm</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead><tbody>';
+    echo '<p class="bch-admin-note"><strong>'.count($current).' hạng phòng · '.array_sum(array_map(fn($room)=>(int)$room->quantity,$current)).' phòng tổng cộng</strong><br>Không tính hạng đã lưu trữ hoặc trong thùng rác.</p>';
+    echo '<div class="bch-table-scroll" role="region" aria-label="Danh sách hạng phòng" tabindex="0"><table class="widefat bch-table"><caption class="screen-reader-text">Danh sách hạng phòng Bảo Châu</caption><thead><tr><th scope="col">Hạng phòng</th><th scope="col">Loại giường</th><th scope="col">Số phòng</th><th scope="col">Sức chứa / phòng</th><th scope="col">Giá / đêm</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead><tbody>';
     foreach ($rooms as $room) {
         $url=add_query_arg(['page'=>'bch-rooms','edit'=>$room->id],admin_url('admin.php')).'#bch-room-editor';
         $archived=in_array((int)$room->id,$retired,true);
         $status=$trash?'Trong thùng rác':($archived?'Đã lưu trữ':((int)$room->quantity>0?'Đang kinh doanh':'Tạm ngừng bán'));
-        echo '<tr><th scope="row"><a href="'.esc_url($url).'">'.esc_html($room->name).'</a></th><td>'.esc_html($room->bed).'</td><td>'.esc_html($room->quantity).'</td><td>'.esc_html($room->capacity).' khách</td><td style="white-space:nowrap">'.esc_html(bch_money($room->price)).'</td><td>'.esc_html($status).'</td><td><a class="button button-small" href="'.esc_url($url).'" aria-label="'.esc_attr('Sửa '.$room->name).'">Sửa</a>';
+        $status_class=$trash?'cancelled':($archived?'expired':((int)$room->quantity>0?'confirmed':'pending'));
+        echo '<tr><th scope="row"><a href="'.esc_url($url).'">'.esc_html($room->name).'</a></th><td>'.esc_html($room->bed).'</td><td>'.esc_html($room->quantity).'</td><td>'.esc_html($room->capacity).' khách</td><td style="white-space:nowrap">'.esc_html(bch_money($room->price)).'</td><td>'.'<span class="bch-status bch-status-'.esc_attr($status_class).'">'.esc_html($status).'</span></td><td><a class="button button-small" href="'.esc_url($url).'" aria-label="'.esc_attr('Sửa '.$room->name).'">Sửa</a>';
         echo '<form method="post" action="'.esc_url(admin_url('admin.php?page=bch-rooms'.($trash?'&view=trash':''))).'" style="display:inline-block;margin-left:6px">';
         wp_nonce_field('bch_rooms');
         echo '<input type="hidden" name="id" value="'.esc_attr($room->id).'"><button class="button button-small" type="submit" name="room_action" value="'.($trash?'restore':'trash').'" aria-label="'.esc_attr(($trash?'Khôi phục ':'Xóa ').$room->name).'">'.($trash?'Khôi phục':'Xóa').'</button></form></td></tr>';
@@ -144,12 +149,15 @@ function bch_admin_rooms() {
     $r=bch_room(absint($_GET['edit']??0),true);
     if ($r && in_array((int)$r->id,$deleted,true)) { echo '<p>Hạng phòng ở trong thùng rác. Hãy khôi phục trước khi sửa.</p></div>'; return; }
     if ($r && in_array((int)$r->id,array_map('intval',get_option('bch_retired_rooms',[])),true)) echo '<p class="notice notice-info">Hạng phòng mẫu đã lưu trữ, không hiển thị và không nhận đơn mới. Dữ liệu được giữ để đối chiếu đơn cũ.</p>';
-    echo '<hr><h2 id="bch-room-editor">'.($r?'Sửa hạng phòng':'Thêm hạng phòng').'</h2><form method="post">'; wp_nonce_field('bch_rooms');
+    echo '<section class="bch-editor" aria-labelledby="bch-room-editor"><h2 id="bch-room-editor">'.($r?'Sửa hạng phòng: '.esc_html($r->name):'Thêm hạng phòng').'</h2><form method="post">'; wp_nonce_field('bch_rooms');
+    echo '<fieldset class="bch-field-grid"><legend>Thông tin & giá phòng</legend>';
     echo '<input type="hidden" name="id" value="'.esc_attr($r->id??0).'">';
     foreach (['name'=>'Tên hạng','quantity'=>'Số phòng thực tế (0 để ngừng bán)','capacity'=>'Sức chứa','area'=>'Diện tích m²','bed'=>'Loại giường','price'=>'Giá mặc định / đêm (VND)','hourly_price'=>'Giá nghỉ giờ / 2 giờ đầu (VND, 0 để ngừng bán giờ)','amenities'=>'Tiện nghi (cách nhau bằng dấu phẩy)'] as $k=>$label) bch_admin_input($k,$label,$r->$k??'',in_array($k,['quantity','capacity','area','price','hourly_price'])?'number':'text');
+    echo '</fieldset><fieldset class="bch-field-grid bch-field-grid-wide"><legend>Mô tả & lịch bán phòng</legend>';
     $rates=[]; foreach (json_decode($r->rates??'{}',true)?:[] as $date=>$price) $rates[]="$date=$price";
     foreach (['description'=>['Mô tả',$r->description??''],'rates'=>['Giá từng đêm: YYYY-MM-DD=950000',implode("\n",$rates)],'closed'=>['Ngày đóng bán: YYYY-MM-DD, mỗi dòng một ngày',implode("\n",json_decode($r->closed??'[]',true)?:[])],'images'=>['URL ảnh được phép sử dụng, mỗi dòng một URL',implode("\n",json_decode($r->images??'[]',true)?:[])]] as $k=>$field) echo '<p><label>'.esc_html($field[0]).'<br><textarea rows="5" cols="80" name="'.esc_attr($k).'">'.esc_textarea($field[1]).'</textarea></label></p>';
-    submit_button(); echo '</form></div>';
+    echo '</fieldset>';
+    submit_button('Lưu hạng phòng'); echo '</form></section></div>';
 }
 function bch_valid_date($s) { $d=DateTimeImmutable::createFromFormat('!Y-m-d',$s); return $d && $d->format('Y-m-d')===$s; }
 function bch_admin_bookings() {
@@ -173,17 +181,18 @@ function bch_admin_bookings() {
     $where=' WHERE deleted_at IS '.($trash?'NOT NULL':'NULL');
     if (in_array($filter,['pending','confirmed','checked_in','expired','cancelled'],true)) $where.=$wpdb->prepare(' AND status=%s',$filter);
     $rows=$wpdb->get_results($wpdb->prepare('SELECT * FROM '.bch_table('bookings').$where.' ORDER BY id DESC LIMIT 30 OFFSET %d',($page-1)*30));
-    echo '<div class="wrap"><h1>Đơn đặt phòng</h1><p><a class="button button-primary" href="'.esc_url(admin_url('admin.php?page=bch-counter')).'">+ Tạo đơn tại quầy</a></p><p>Thời gian Việt Nam. Kiểm tra chuyển khoản thực tế trước khi xác nhận. Email = kết quả gửi tới hệ thống mail, không bảo đảm thư đã đến hộp thư.</p><p><a href="?page=bch-bookings">Tất cả</a> ';
-    foreach (['pending','confirmed','checked_in','expired','cancelled'] as $s) echo ' | <a href="?page=bch-bookings&status='.esc_attr($s).'">'.esc_html(bch_status($s)).'</a>';
-    echo ' | <a href="?page=bch-bookings&view=trash">Thùng rác</a>';
-    echo '</p><table class="widefat striped"><thead><tr><th>Đơn / khách</th><th>Lưu trú</th><th>Tiền / trạng thái</th><th>Thao tác</th></tr></thead><tbody>';
+    echo '<div class="wrap bch-admin bch-admin-bookings"><div class="bch-page-header"><div><h1>Đơn đặt phòng</h1><p>Theo dõi khách lưu trú, tiền cọc và tình trạng từng đơn.</p></div><a class="button button-primary" href="'.esc_url(admin_url('admin.php?page=bch-counter')).'">+ Tạo đơn tại quầy</a></div><div class="bch-admin-note"><strong>Kiểm tra chuyển khoản thực tế trước khi xác nhận cọc.</strong><br>Thời gian hiển thị theo giờ Việt Nam. Trạng thái email chỉ ghi nhận kết quả gửi, không bảo đảm thư đã đến hộp thư.</div>';
+    $valid_filters=['pending','confirmed','checked_in','expired','cancelled'];
+    echo '<nav class="bch-filters" aria-label="Lọc đơn đặt phòng"><a '.(!$trash && !in_array($filter,$valid_filters,true)?'aria-current="page" ':'').'href="?page=bch-bookings">Tất cả</a>';
+    foreach ($valid_filters as $s) echo '<a '.(!$trash && $filter===$s?'aria-current="page" ':'').'href="?page=bch-bookings&status='.esc_attr($s).'">'.esc_html(bch_status($s)).'</a>';
+    echo '<a '.($trash?'aria-current="page" ':'').'href="?page=bch-bookings&view=trash">Thùng rác</a></nav>';
+    echo '<div class="bch-table-scroll" role="region" aria-label="Danh sách đơn đặt phòng" tabindex="0"><table class="widefat bch-table bch-bookings-table"><caption class="screen-reader-text">Danh sách đơn đặt phòng Bảo Châu</caption><thead><tr><th scope="col">Đơn / khách</th><th scope="col">Lưu trú</th><th scope="col">Tiền / trạng thái</th><th scope="col">Thao tác</th></tr></thead><tbody>';
     foreach ($rows as $r) {
-        echo '<tr><td><strong>'.esc_html($r->code).'</strong><br>'.esc_html(($r->source??'website')==='counter'?'Tại quầy · User #'.$r->created_by:'Website').'<br>Tạo lúc '.esc_html(wp_date('d/m/Y H:i',strtotime($r->created_at.' UTC'),new DateTimeZone('Asia/Ho_Chi_Minh'))).'<br>'.esc_html($r->name).'<br>'.esc_html($r->phone).'<br>'.esc_html($r->email).'</td><td>'.esc_html($r->room_name).'<br>'.esc_html(bch_upgrade_description($r)).'<br>'.esc_html(bch_stay_label($r)).'<br>'.esc_html($r->guests).' khách</td><td>'.esc_html(bch_status($r->status)).'<br>Tổng '.esc_html(bch_money($r->total)).'<br>Cọc '.esc_html(bch_money($r->deposit)).'<br>Hạn: '.esc_html(wp_date('d/m/Y H:i',strtotime($r->expires_at.' UTC'),new DateTimeZone('Asia/Ho_Chi_Minh'))).'<br>Email: '.($r->mail_sent?'đã gửi':'chưa gửi / lỗi');
+        echo '<tr><td><strong class="bch-booking-code">'.esc_html($r->code).'</strong><span class="bch-meta">'.esc_html(($r->source??'website')==='counter'?'Tại quầy · User #'.$r->created_by:'Website').' · '.esc_html(wp_date('d/m/Y H:i',strtotime($r->created_at.' UTC'),new DateTimeZone('Asia/Ho_Chi_Minh'))).'</span><div class="bch-guest"><strong>'.esc_html($r->name).'</strong><br>'.esc_html($r->phone).'<br>'.esc_html($r->email).'</div></td><td><strong>'.esc_html($r->room_name).'</strong><br>'.esc_html(bch_upgrade_description($r)).'<p class="bch-stay">'.esc_html(bch_stay_label($r)).'</p>'.esc_html($r->guests).' khách</td><td><span class="bch-status bch-status-'.esc_attr(sanitize_key($r->status)).'">'.esc_html(bch_status($r->status)).'</span><dl class="bch-payment"><div><dt>Tổng tiền</dt><dd>'.esc_html(bch_money($r->total)).'</dd></div><div><dt>Tiền cọc</dt><dd>'.esc_html(bch_money($r->deposit)).'</dd></div><div><dt>Còn lại sau cọc</dt><dd>'.esc_html(bch_money(bch_balance_due($r))).'</dd></div></dl><div class="bch-booking-meta">Hạn giữ chỗ: '.esc_html(wp_date('d/m/Y H:i',strtotime($r->expires_at.' UTC'),new DateTimeZone('Asia/Ho_Chi_Minh'))).'<br>Email khách: '.($r->mail_sent?'đã gửi':'chưa gửi / lỗi');
         echo '<br>Email lễ tân: '.([0=>'chưa gửi',1=>'đã gửi',2=>'gửi lỗi'][(int)($r->reception_mail_status??0)]??'chưa gửi');
         if ($r->confirmed_at) echo '<br>Xác nhận: '.esc_html(wp_date('d/m/Y H:i',strtotime($r->confirmed_at.' UTC'),new DateTimeZone('Asia/Ho_Chi_Minh'))).' · User #'.esc_html($r->confirmed_by);
         if ($r->status==='checked_in') echo '<br><strong>Đã thu đủ tiền phòng</strong><br>Thu khi nhận phòng: '.esc_html(bch_money($r->balance_paid)).'<br>Nhận phòng: '.esc_html(wp_date('d/m/Y H:i',strtotime($r->checked_in_at.' UTC'),new DateTimeZone('Asia/Ho_Chi_Minh'))).' · User #'.esc_html($r->checked_in_by);
-        echo '<br>Còn lại sau cọc: '.esc_html(bch_money(bch_balance_due($r)));
-        echo '</td><td>';
+        echo '</div></td><td class="bch-booking-actions">';
         if (!$trash && in_array($r->status,['pending','confirmed'],true)) {
             echo '<form method="post">'; wp_nonce_field('bch_booking_action'); echo '<input type="hidden" name="id" value="'.esc_attr($r->id).'">';
             if ($r->status==='pending') echo '<p><label><input type="checkbox" name="verified" value="1"> Đã đối chiếu đủ '.esc_html(bch_money($r->deposit)).'</label></p><button class="button button-primary" name="action" value="confirm">Xác nhận cọc</button> ';
@@ -200,7 +209,8 @@ function bch_admin_bookings() {
         } elseif (!$trash) echo '<p class="description">Chỉ xóa đơn đã hủy hoặc hết hạn.</p>';
         echo '</td></tr>';
     }
-    echo '</tbody></table><p>';
+    if (!$rows) echo '<tr><td colspan="4" class="bch-empty">Chưa có đơn đặt phòng trong mục này.</td></tr>';
+    echo '</tbody></table></div><p class="bch-pagination">';
     if ($page>1) echo '<a href="'.esc_url(add_query_arg('paged',$page-1)).'">← Trang trước</a> ';
     if (count($rows)===30) echo '<a href="'.esc_url(add_query_arg('paged',$page+1)).'">Trang sau →</a>';
     echo '</p></div>';

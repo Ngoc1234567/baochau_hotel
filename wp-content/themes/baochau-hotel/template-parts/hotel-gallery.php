@@ -11,7 +11,7 @@ if (!$gallery_images) return;
 ?>
 <section class="section hotel-gallery-section" aria-labelledby="hotel-gallery-title">
     <div class="wrap" data-hotel-gallery>
-        <div class="section-head"><div><h2 id="hotel-gallery-title">Hình ảnh khách sạn</h2><p class="hotel-gallery-intro">Không gian thực tế tại Bảo Châu.</p></div></div>
+        <div class="section-head"><div><h2 id="hotel-gallery-title"><?php echo esc_html(bch_home_field('gallery_title','Hình ảnh khách sạn')); ?></h2><p class="hotel-gallery-intro"><?php echo nl2br(esc_html(bch_home_field('gallery_intro','Không gian thực tế tại Bảo Châu.'))); ?></p></div></div>
         <div class="hotel-gallery-grid">
         <?php foreach ($gallery_images as $index=>$photo):
             $caption=wp_get_attachment_caption($photo['id']);

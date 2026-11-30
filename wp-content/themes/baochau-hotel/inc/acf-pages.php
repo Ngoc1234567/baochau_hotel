@@ -54,7 +54,11 @@ function bch_acf_groups() {
         $f('bch_home_contact_photo','Ảnh khu vực liên hệ','image'),$f('bch_home_contact_cta','Chữ nút đặt phòng'),
     ];
     // Six individual image fields work with the free version of ACF.
-    $gallery_fields=[$f('bch_home_tab_gallery','Hình ảnh khách sạn','tab')];
+    $gallery_fields=[
+        $f('bch_home_tab_gallery','Hình ảnh khách sạn','tab'),
+        $f('bch_home_gallery_title','Tiêu đề hình ảnh khách sạn','text',['default_value'=>'Hình ảnh khách sạn']),
+        $f('bch_home_gallery_intro','Mô tả hình ảnh khách sạn','textarea',['default_value'=>'Không gian thực tế tại Bảo Châu.']),
+    ];
     for ($i=1;$i<=6;$i++) {
         $gallery_fields[]=$f('bch_home_gallery_'.$i,'Ảnh khách sạn '.$i,'image',[
             'instructions'=>'Ảnh hiển thị theo thứ tự 1–6. Để trống để bỏ qua. Chú thích và văn bản thay thế lấy từ Thư viện Media.',
