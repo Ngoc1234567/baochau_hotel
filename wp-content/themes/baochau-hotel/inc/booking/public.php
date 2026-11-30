@@ -196,7 +196,7 @@ function bch_reservation_form($values=[],$collapsed=false,$compact=false,$checko
         </section>
         <?php if (!$compact): ?><aside class="reservation-aside" aria-label="Hướng dẫn đặt phòng">
             <p class="eyebrow">ĐẶT TRỰC TIẾP VỚI KHÁCH SẠN</p>
-            <h3>An tâm cho<br>mỗi kỳ nghỉ.</h3>
+            <h3>An tâm cho <br>mỗi kỳ nghỉ.</h3>
             <ol class="reservation-guide"><li><strong>Chọn kỳ nghỉ</strong><span>Ngày lưu trú, số khách và hạng phòng phù hợp.</span></li><li><strong>Kiểm tra & giữ chỗ</strong><span>Xem tổng tiền và khoản cọc 30% trước khi gửi.</span></li><li><strong>Xác nhận đặt phòng</strong><span>Khách sạn xác nhận sau khi đối chiếu đủ tiền cọc.</span></li></ol>
             <div class="reservation-support"><strong>Bạn cần hỗ trợ?</strong><p><?php echo esc_html(bch_settings()['contact']); ?></p><a href="<?php echo esc_url(get_permalink(get_option('bch_policy_page'))); ?>">Xem chính sách đặt cọc</a></div>
         </aside><?php endif; ?>

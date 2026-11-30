@@ -32,7 +32,7 @@ function bch_tariff_panel() {
         <div class="tariff-scroll" role="region" aria-label="Giá nghỉ ngày đêm" tabindex="0">
             <table class="tariff-table">
                 <caption>Giá cho 1 phòng · VNĐ</caption>
-                <thead><tr><th scope="col">Loại phòng</th><th scope="col">Số người tối đa</th><th scope="col">Ngày đêm</th><th scope="col">Tạm tính <?php echo (int)$nights; ?> đêm</th></tr></thead>
+                <thead><tr><th scope="col">Loại phòng</th><th scope="col">Số người<br>tối đa</th><th scope="col">Ngày đêm</th><th scope="col">Tạm tính<br><?php echo (int)$nights; ?>&nbsp;đêm</th></tr></thead>
                 <tbody><?php foreach (bch_tariffs() as $tariff):
                     if (!array_filter($rooms,fn($room)=>$room->name===$tariff['name'])) continue;
                     $price=$tariff['price'];
