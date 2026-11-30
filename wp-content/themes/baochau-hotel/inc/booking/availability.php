@@ -21,7 +21,7 @@ function bch_stock_badge($room,$state=null) {
         try { $state=bch_room_state($room,bch_dates($in,$out),absint($_GET['guests']??1)); }
         catch (Throwable $e) { echo '<p class="stock-badge stock-unknown">Vui lòng chọn ngày nhận và trả hợp lệ</p>'; return; }
     }
-    $labels=['available'=>'Còn '.$state['left'].' / '.$room->quantity.' phòng','full'=>'Hết phòng trong kỳ ở đã chọn','closed'=>'Tạm ngừng bán trong kỳ ở đã chọn','unsuitable'=>'Không đủ sức chứa cho số khách đã chọn'];
+    $labels=['available'=>'Còn '.$state['left'].' phòng','full'=>'Hết phòng trong kỳ ở đã chọn','closed'=>'Tạm ngừng bán trong kỳ ở đã chọn','unsuitable'=>'Không đủ sức chứa cho số khách đã chọn'];
     echo '<p class="stock-badge stock-'.esc_attr($state['status']).'">'.esc_html($labels[$state['status']]).'</p>';
     if ($state['upgrade']) echo '<p class="stock-upgrade">Có thể đổi sang '.esc_html($state['upgrade']->name).' miễn phí, cần bạn đồng ý.</p>';
 }
