@@ -37,7 +37,7 @@ function bch_tariff_panel() {
                     if (!array_filter($rooms,fn($room)=>$room->name===$tariff['name'])) continue;
                     $price=$tariff['price'];
                     foreach ($rooms as $room) if ($room->name===$tariff['name']) { $price=(int)$room->price; break; }
-                    ?><tr><th scope="row"><?php echo esc_html($tariff['name']); ?></th><td><?php echo (int)$tariff['capacity']; ?></td><td><?php echo esc_html(bch_money($price)); ?></td><td><strong><?php echo esc_html(bch_money($price*$nights)); ?></strong></td></tr>
+                    ?><tr><th scope="row"><?php echo esc_html($tariff['name']); ?></th><td data-label="Số người tối đa"><?php echo (int)$tariff['capacity']; ?></td><td data-label="Giá mỗi đêm"><?php echo esc_html(bch_money($price)); ?></td><td data-label="Tạm tính <?php echo (int)$nights; ?> đêm"><strong><?php echo esc_html(bch_money($price*$nights)); ?></strong></td></tr>
                 <?php endforeach; ?></tbody>
             </table>
         </div>
