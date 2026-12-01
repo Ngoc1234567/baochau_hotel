@@ -8,6 +8,7 @@ if (!$images) $images=[bch_theme_image()];
 $amenities=array_filter(array_map('trim',explode(',',$room->amenities)));
 get_header(); ?>
 <main id="main" class="wrap page-main room-detail-page">
+<h1 class="screen-reader-text" id="room-name"><?php echo esc_html($room->name); ?></h1>
 <nav class="room-breadcrumb" aria-label="Đường dẫn"><a href="<?php echo esc_url(home_url('/')); ?>">Trang chủ</a><span aria-hidden="true">/</span><a href="<?php echo esc_url(bch_page_url('phong-nghi')); ?>">Phòng nghỉ</a><span aria-hidden="true">/</span><span aria-current="page"><?php echo esc_html($room->name); ?></span></nav>
 <div class="room-detail-top">
 <div class="room-photo-column">
@@ -30,11 +31,8 @@ get_header(); ?>
 ],false,true,'summary'); ?></div>
 <?php else: ?><p class="notice">Hạng phòng hiện tạm ngừng nhận đặt. Vui lòng chọn phòng khác hoặc liên hệ lễ tân.</p><?php endif; ?>
 </div>
-<section class="room-information" aria-labelledby="room-name">
-<p class="eyebrow">BẢO CHÂU HOTEL </p>
-<h1 id="room-name"><?php echo esc_html($room->name); ?></h1>
-<ul class="room-facts"><li><strong><?php echo esc_html($room->capacity); ?></strong><span>Khách tối đa</span></li><li><strong><?php echo (int)$room->area>0?esc_html($room->area).' m²':'Đang cập nhật'; ?></strong><span>Diện tích</span></li><li><strong><?php echo esc_html($room->bed); ?></strong><span>Loại giường</span></li></ul>
-<h2 class="room-amenities-heading">Tiện nghi trong phòng</h2><ul class="room-amenities"><?php foreach ($amenities as $amenity) echo '<li><span aria-hidden="true">✓</span> '.esc_html($amenity).'</li>'; ?></ul>
+<section class="room-information" aria-labelledby="room-amenities-title">
+<h2 class="room-amenities-heading" id="room-amenities-title">Tiện nghi trong phòng</h2><ul class="room-amenities"><?php foreach ($amenities as $amenity) echo '<li><span aria-hidden="true">✓</span> '.esc_html($amenity).'</li>'; ?></ul>
 <?php bch_stock_badge($room); ?><div class="room-rate"><span>Giá ngày đêm</span><p><strong><?php echo esc_html(bch_money($room->price)); ?></strong> / đêm</p><small>Giá từng đêm và tình trạng phòng được kiểm tra khi chọn ngày ở.</small></div>
 <?php if ((int)$room->quantity>0): ?>
 <div class="room-checkout-form"><?php bch_reservation_form([

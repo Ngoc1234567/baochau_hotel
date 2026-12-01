@@ -129,7 +129,11 @@ function bch_booking_screen() {
     echo '</div>'; return ob_get_clean();
 }
 function bch_checkout_summary($room,$q,$in,$out,$guests,$title='KỲ NGHỈ CỦA BẠN') {
-    echo '<section class="checkout-summary"><p class="eyebrow">'.esc_html($title).'</p><h2>'.esc_html($room->name).'</h2><p>'.esc_html(bch_stay_label((object)['checkin'=>$in,'checkout'=>$out])).' · '.esc_html($guests).' khách</p><details><summary>Chi tiết giá từng đêm</summary><ul>';
+    echo '<section class="checkout-summary"><p class="eyebrow">'.esc_html($title).'</p><h2>'.esc_html($room->name).'</h2>';
+    if ($title==='THÔNG TIN PHÒNG') {
+        echo '<ul class="room-facts"><li><strong>'.esc_html($room->capacity).'</strong><span>Khách tối đa</span></li><li><strong>'.((int)$room->area>0?esc_html($room->area).' m²':'Đang cập nhật').'</strong><span>Diện tích</span></li></ul>';
+    }
+    echo '<p>'.esc_html(bch_stay_label((object)['checkin'=>$in,'checkout'=>$out])).' · '.esc_html($guests).' khách</p><details><summary>Chi tiết giá từng đêm</summary><ul>';
     foreach ($q['nightly'] as $day=>$price) echo '<li>'.esc_html((new DateTimeImmutable($day,new DateTimeZone('Asia/Ho_Chi_Minh')))->format('d/m/Y')).' — '.esc_html(bch_money($price)).'</li>';
     echo '</ul></details><p>Giá dự kiến <strong>'.esc_html(bch_money($q['total'])).'</strong></p><p>Cọc 30% <strong>'.esc_html(bch_money($q['deposit'])).'</strong></p><p>Thanh toán khi nhận phòng '.esc_html(bch_money($q['total']-$q['deposit'])).'</p><p>Nhận phòng từ 13:00 – Trả phòng trước 12:00 hôm sau. (Vui lòng báo trước nếu nhận phòng sau 21:00).</p></section>';
 }
