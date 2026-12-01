@@ -135,7 +135,7 @@ function bch_checkout_summary($room,$q,$in,$out,$guests,$title='KỲ NGHỈ CỦ
     }
     echo '<p>'.esc_html(bch_stay_label((object)['checkin'=>$in,'checkout'=>$out])).' · '.esc_html($guests).' khách</p><details><summary>Chi tiết giá từng đêm</summary><ul>';
     foreach ($q['nightly'] as $day=>$price) echo '<li>'.esc_html((new DateTimeImmutable($day,new DateTimeZone('Asia/Ho_Chi_Minh')))->format('d/m/Y')).' — '.esc_html(bch_money($price)).'</li>';
-    echo '</ul></details><p>Giá dự kiến <strong>'.esc_html(bch_money($q['total'])).'</strong></p><p>Cọc 30% <strong>'.esc_html(bch_money($q['deposit'])).'</strong></p><p>Thanh toán khi nhận phòng '.esc_html(bch_money($q['total']-$q['deposit'])).'</p><p>Nhận phòng từ 13:00 – Trả phòng trước 12:00 hôm sau. (Vui lòng báo trước nếu nhận phòng sau 21:00).</p></section>';
+    echo '</ul></details><p>Giá phòng <strong>'.esc_html(bch_money($q['total'])).'</strong> (chưa bao gồm thuế GTGT)</p><p>Cọc 30% <strong>'.esc_html(bch_money($q['deposit'])).'</strong></p><p>Thanh toán khi nhận phòng '.esc_html(bch_money($q['total']-$q['deposit'])).'</p><p>Nhận phòng từ 13:00 – Trả phòng trước 12:00 hôm sau. (Vui lòng báo trước nếu nhận phòng sau 21:00).</p></section>';
 }
 function bch_checkout($room,$q,$in,$out,$guests,$guest=[],$part='all') {
     if ($part==='summary') { bch_checkout_summary($room,$q,$in,$out,$guests,'THÔNG TIN PHÒNG'); return; }
