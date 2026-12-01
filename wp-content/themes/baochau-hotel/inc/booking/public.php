@@ -129,8 +129,8 @@ function bch_booking_screen() {
     echo '</div>'; return ob_get_clean();
 }
 function bch_checkout_summary($room,$q,$in,$out,$guests,$title='KỲ NGHỈ CỦA BẠN') {
-    echo '<section class="checkout-summary"><p class="eyebrow">'.esc_html($title).'</p><h2>'.esc_html($room->name).'</h2><p>'.esc_html($in.' → '.$out).' · '.esc_html($guests).' khách</p><details><summary>Chi tiết giá từng đêm</summary><ul>';
-    foreach ($q['nightly'] as $day=>$price) echo '<li>'.esc_html($day).' — '.esc_html(bch_money($price)).'</li>';
+    echo '<section class="checkout-summary"><p class="eyebrow">'.esc_html($title).'</p><h2>'.esc_html($room->name).'</h2><p>'.esc_html(bch_stay_label((object)['checkin'=>$in,'checkout'=>$out])).' · '.esc_html($guests).' khách</p><details><summary>Chi tiết giá từng đêm</summary><ul>';
+    foreach ($q['nightly'] as $day=>$price) echo '<li>'.esc_html((new DateTimeImmutable($day,new DateTimeZone('Asia/Ho_Chi_Minh')))->format('d/m/Y')).' — '.esc_html(bch_money($price)).'</li>';
     echo '</ul></details><p>Giá dự kiến <strong>'.esc_html(bch_money($q['total'])).'</strong></p><p>Cọc 30% <strong>'.esc_html(bch_money($q['deposit'])).'</strong></p><p>Thanh toán khi nhận phòng '.esc_html(bch_money($q['total']-$q['deposit'])).'</p><p>Nhận phòng từ 13:00 – Trả phòng trước 12:00 hôm sau. (Vui lòng báo trước nếu nhận phòng sau 21:00).</p></section>';
 }
 function bch_checkout($room,$q,$in,$out,$guests,$guest=[],$part='all') {
@@ -221,7 +221,7 @@ function bch_receipt($r) {
     }
     if ($expired || in_array($r->status,['expired','cancelled'],true)) echo '<p class="notice">Không chuyển khoản cho đơn này. Nếu đã chuyển tiền, liên hệ lễ tân để kiểm tra; không tự khôi phục đơn.</p>';
     if ($r->status==='checked_in') {
-        echo '<p><strong>Đã thu đủ tiền phòng.</strong> Thu khi nhận phòng: '.esc_html(bch_money($r->balance_paid)).'. Còn lại: '.esc_html(bch_money(bch_balance_due($r))).'</p><p>Nhận phòng lúc '.esc_html(wp_date('d/m/Y H:i',strtotime($r->checked_in_at.' UTC'),new DateTimeZone('Asia/Ho_Chi_Minh'))).' (giờ Việt Nam).</p><p>'.esc_html(bch_settings()['contact']).'</p></section>';
+        echo '<p><strong>Đã thu đủ tiền phòng.</strong> Thu khi nhận phòng: '.esc_html(bch_money($r->balance_paid)).'. Còn lại: '.esc_html(bch_money(bch_balance_due($r))).'</p><p>Nhận phòng lúc '.esc_html(wp_date('H:i - d/m/Y',strtotime($r->checked_in_at.' UTC'),new DateTimeZone('Asia/Ho_Chi_Minh'))).' (giờ Việt Nam).</p><p>'.esc_html(bch_settings()['contact']).'</p></section>';
         return;
     }
     echo '<p>Còn lại sau khi thanh toán đủ cọc: '.esc_html(bch_money($r->total-$r->deposit)).'</p><p>'.esc_html(BCH_POLICY).'</p><p>'.esc_html(bch_settings()['contact']).'</p>';

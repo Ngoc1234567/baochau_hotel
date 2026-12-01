@@ -246,7 +246,7 @@ function bch_balance_due($r) { return max(0,(int)$r->total-(int)$r->deposit-(int
 function bch_receipt_text($r,$for_reception=false) {
     $bank=json_decode($r->bank,true); $tz=new DateTimeZone('Asia/Ho_Chi_Minh');
     $upgrade=bch_upgrade_description($r);
-    $stay_text=bch_stay_label($r,true);
+    $stay_text=bch_stay_label($r);
     $contact=$for_reception?'':"\n".bch_settings()['contact'];
     $policy=$for_reception?'':"\n".BCH_POLICY;
     if ($r->status==='checked_in') return "$upgrade\nMã: $r->code\nTrạng thái: Đã nhận phòng\nPhòng: $r->room_name\n$stay_text\nTổng tiền phòng: ".bch_money($r->total)."\nĐã thu đủ tiền phòng.\nThu khi nhận phòng: ".bch_money($r->balance_paid)."\nCòn lại: ".bch_money(bch_balance_due($r))."\nNhận phòng lúc: ".wp_date('H:i - d/m/Y',strtotime($r->checked_in_at.' UTC'),$tz)." (giờ Việt Nam)".$contact;
