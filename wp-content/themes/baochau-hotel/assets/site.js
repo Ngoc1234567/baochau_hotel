@@ -1,4 +1,26 @@
 const menuToggle = document.querySelector('.menu-toggle');
+document.querySelectorAll('input[name="guest_name"]').forEach(input => {
+  const uppercase = () => {
+    const value = input.value.toLocaleUpperCase('vi-VN');
+    if (value === input.value) return;
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    const direction = input.selectionDirection;
+    const nextStart = start === null ? null : input.value.slice(0, start).toLocaleUpperCase('vi-VN').length;
+    const nextEnd = end === null ? null : input.value.slice(0, end).toLocaleUpperCase('vi-VN').length;
+    input.value = value;
+    if (nextStart !== null && nextEnd !== null) input.setSelectionRange(nextStart, nextEnd, direction);
+  };
+  let composing = false;
+  input.addEventListener('compositionstart', () => { composing = true; });
+  input.addEventListener('compositionend', () => { composing = false; uppercase(); });
+  input.addEventListener('input', event => {
+    if (!composing && !event.isComposing) uppercase();
+  });
+  input.addEventListener('change', uppercase);
+  input.form?.addEventListener('submit', uppercase);
+  uppercase();
+});
 document.querySelectorAll('[data-room-gallery]').forEach(gallery => {
   const main = gallery.querySelector('[data-gallery-main]');
   const full = gallery.querySelector('.room-photo-large');
