@@ -17,7 +17,7 @@ add_action('template_redirect',function () {
 });
 add_action('init',function () {
     add_shortcode('baochau_booking','bch_booking_screen');
-    add_shortcode('baochau_policy',function () { return '<p>'.esc_html(BCH_POLICY).'</p><p>'.nl2br(esc_html(bch_settings()['policy'])).'</p><p>Thời gian giữ chỗ: '.esc_html(bch_settings()['hours']).' giờ. Giao dịch đến muộn: liên hệ lễ tân; đơn hết hạn không tự khôi phục.</p>'; });
+    add_shortcode('baochau_policy',function () { return '<p>'.nl2br(esc_html(bch_settings()['deposit_policy'])).'</p><p>'.nl2br(esc_html(bch_settings()['policy'])).'</p><p>Thời gian giữ chỗ: '.esc_html(bch_settings()['hours']).' giờ. Giao dịch đến muộn: liên hệ lễ tân; đơn hết hạn không tự khôi phục.</p>'; });
 });
 function bch_form_dates($in='',$out='') {
     $tz=new DateTimeZone('Asia/Ho_Chi_Minh');
@@ -156,7 +156,7 @@ function bch_checkout($room,$q,$in,$out,$guests,$guest=[],$part='all') {
     $fields=['bch_hold'=>1,'room'=>$room->id,'allocated_room'=>$allocated->id,'in'=>$in,'out'=>$out,'guests'=>$guests,'quoted'=>$q['total'],'key'=>bin2hex(random_bytes(32)),'token'=>$_COOKIE['bch_booking_access']??bin2hex(random_bytes(32))];
     foreach ($fields as $k=>$v) echo '<input type="hidden" name="'.esc_attr($k).'" value="'.esc_attr($v).'">';
     if ($upgraded) echo '<label class="consent upgrade-consent"><input type="checkbox" name="upgrade_consent" value="1" required> Tôi đồng ý đổi sang '.esc_html($allocated->name).', giữ nguyên giá và tối đa '.esc_html($room->capacity).' khách.</label>';
-    echo '<h2>Thông tin khách</h2><label>Họ tên<input name="guest_name" autocomplete="name" maxlength="190" value="'.esc_attr($guest['name']??'').'" required></label><label>Số điện thoại (Zalo)<input type="tel" name="phone" autocomplete="tel" maxlength="25" value="'.esc_attr($guest['phone']??'').'" required></label><label>Email (không bắt buộc)<input type="email" name="email" autocomplete="email" maxlength="190" value="'.esc_attr($guest['email']??'').'"></label><p>'.esc_html(BCH_POLICY).'</p><label class="consent"><input type="checkbox" name="agree" required> Tôi đồng ý <a href="'.esc_url(get_permalink(get_option('bch_policy_page'))).'">chính sách đặt cọc</a>.</label><button '.disabled(bch_ready(),false,false).'>'.($upgraded?'Đồng ý đổi phòng & giữ chỗ':'Giữ chỗ').' · Cọc '.esc_html(bch_money($q['deposit'])).'</button></form></div>';
+    echo '<h2>Thông tin khách</h2><label>Họ tên<input name="guest_name" autocomplete="name" maxlength="190" value="'.esc_attr($guest['name']??'').'" required></label><label>Số điện thoại (Zalo)<input type="tel" name="phone" autocomplete="tel" maxlength="25" value="'.esc_attr($guest['phone']??'').'" required></label><label>Email (không bắt buộc)<input type="email" name="email" autocomplete="email" maxlength="190" value="'.esc_attr($guest['email']??'').'"></label><p>'.nl2br(esc_html(bch_settings()['deposit_policy'])).'</p><label class="consent"><input type="checkbox" name="agree" required> Tôi đồng ý <a href="'.esc_url(get_permalink(get_option('bch_policy_page'))).'">chính sách đặt cọc</a>.</label><button '.disabled(bch_ready(),false,false).'>'.($upgraded?'Đồng ý đổi phòng & giữ chỗ':'Giữ chỗ').' · Cọc '.esc_html(bch_money($q['deposit'])).'</button></form></div>';
 }
 function bch_reservation_form($values=[],$collapsed=false,$compact=false,$checkout_part='all') {
     if ($checkout_part!=='summary') bch_recent_booking_links();
@@ -228,7 +228,7 @@ function bch_receipt($r) {
         echo '<p><strong>Đã thu đủ tiền phòng.</strong> Thu khi nhận phòng: '.esc_html(bch_money($r->balance_paid)).'. Còn lại: '.esc_html(bch_money(bch_balance_due($r))).'</p><p>Nhận phòng lúc '.esc_html(wp_date('H:i - d/m/Y',strtotime($r->checked_in_at.' UTC'),new DateTimeZone('Asia/Ho_Chi_Minh'))).' (giờ Việt Nam).</p><p>'.esc_html(bch_settings()['contact']).'</p></section>';
         return;
     }
-    echo '<p>Còn lại sau khi thanh toán đủ cọc: '.esc_html(bch_money($r->total-$r->deposit)).'</p><p>'.esc_html(BCH_POLICY).'</p><p>'.esc_html(bch_settings()['contact']).'</p>';
+    echo '<p>Còn lại sau khi thanh toán đủ cọc: '.esc_html(bch_money($r->total-$r->deposit)).'</p><p>'.nl2br(esc_html(bch_settings()['deposit_policy'])).'</p><p>'.esc_html(bch_settings()['contact']).'</p>';
     echo '</section>';
 }
 function bch_recent_booking_links() {

@@ -49,6 +49,7 @@ function bch_admin_settings() {
         $s['payment_settings_in_admin']=1;
         foreach (['bank','holder','account','contact'] as $k) $s[$k]=sanitize_text_field(wp_unslash($_POST[$k]??''));
         $s['hours']=max(1,min(48,absint($_POST['hours']??2)));
+        $s['deposit_policy']=sanitize_textarea_field(wp_unslash($_POST['deposit_policy']??BCH_POLICY));
         $s['policy']=sanitize_textarea_field(wp_unslash($_POST['policy']??BCH_POLICY));
         $s['free_upgrade']=isset($_POST['free_upgrade'])?1:0;
         $s['live']=isset($_POST['live'])?1:0; $s['mail']=isset($_POST['mail'])?1:0;
@@ -69,6 +70,7 @@ function bch_admin_settings() {
     echo '<p><img data-qr-preview src="'.esc_url($s['qr_url']).'" alt="Mã QR nhận tiền cọc" style="max-width:240px;height:auto"'.(!$s['qr_url']?' hidden':'').'></p>';
     echo '<p><button type="button" class="button" data-qr-select>Chọn / tải ảnh QR</button> <button type="button" class="button" data-qr-remove'.(!$s['qr_url']?' hidden':'').'>Gỡ ảnh QR</button></p><p class="description" data-qr-status>Chọn mã QR đúng tài khoản ngân hàng ở trên, sau đó bấm Lưu thay đổi.</p></div>';
     bch_admin_input('hours','Thời gian giữ chỗ (1–48 giờ; mặc định: 2)',$s['hours'],'number');
+    echo '<p><label for="bch-deposit-policy">Chính sách đặt cọc hiển thị khi đặt phòng</label><br><textarea id="bch-deposit-policy" name="deposit_policy" rows="7" cols="80" class="large-text" aria-describedby="bch-deposit-policy-help">'.esc_textarea($s['deposit_policy']).'</textarea></p><p id="bch-deposit-policy-help" class="description">Nội dung bên dưới phần Thông tin khách, phía trên ô đồng ý chính sách đặt cọc. Nội dung này cũng được dùng trên trang thông tin đơn, trang chính sách và email gửi khách.</p>';
     echo '<p><label>Chính sách bổ sung<br><textarea name="policy" rows="6" cols="80">'.esc_textarea($s['policy']).'</textarea></label></p>';
     foreach (['free_upgrade'=>'Cho phép nâng hạng miễn phí khi hết phòng: 1 giường đôi → 2 giường đôi (khách phải đồng ý)','live'=>'Mở nhận giữ chỗ thật (đã kiểm tra ngân hàng và tồn phòng)','mail'=>'Gửi email (đã cấu hình SMTP và thử nhận thư)'] as $k=>$label) echo '<p><label><input type="checkbox" name="'.esc_attr($k).'" value="1" '.checked($s[$k],1,false).'>'.esc_html($label).'</label></p>';
     echo '<h2>Email báo đơn mới cho lễ tân</h2><p><label>Email lễ tân<br><input class="regular-text" type="email" name="reception_email" value="'.esc_attr($s['reception_email']).'"></label></p>';
