@@ -133,8 +133,8 @@ function bch_booking_code() {
     global $wpdb;
     $alphabet='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
     for ($attempt=0;$attempt<20;$attempt++) {
-        $code='BC';
-        for ($i=0;$i<6;$i++) $code.=$alphabet[random_int(0,strlen($alphabet)-1)];
+        $code='';
+        for ($i=0;$i<4;$i++) $code.=$alphabet[random_int(0,strlen($alphabet)-1)];
         $existing=$wpdb->get_var($wpdb->prepare('SELECT code FROM '.bch_table('bookings').' WHERE code=%s',$code));
         if ($wpdb->last_error) throw new RuntimeException('Không kiểm tra được mã đặt phòng. Vui lòng thử lại.');
         if ($existing===null) return $code;
