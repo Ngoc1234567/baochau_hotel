@@ -68,7 +68,14 @@ function bch_stay_allocation($room,$stay,$guests) {
     }
     throw new RuntimeException('Hết phòng trong khung giờ đã chọn. Vui lòng đổi giờ hoặc chọn hạng phòng khác.');
 }
-function bch_stay_label($booking) {
+function bch_stay_label($booking,$time_first=false) {
+    if ($time_first) {
+        $tz=new DateTimeZone('Asia/Ho_Chi_Minh');
+        $hourly=($booking->stay_type??'overnight')==='hourly';
+        $start=new DateTimeImmutable($hourly?$booking->starts_at:$booking->checkin.' 13:00:00',$tz);
+        $end=new DateTimeImmutable($hourly?$booking->ends_at:$booking->checkout.' 12:00:00',$tz);
+        return ($hourly?'Nghỉ giờ: ':'Ngày đêm: ').$start->format('H:i - d/m/Y').' đến '.$end->format('H:i - d/m/Y').' (giờ Việt Nam)';
+    }
     if (($booking->stay_type??'overnight')==='hourly') return 'Nghỉ giờ: '.substr($booking->starts_at,0,16).' → '.substr($booking->ends_at,0,16).' (giờ Việt Nam)';
     return 'Ngày đêm: '.$booking->checkin.' 13:00 → '.$booking->checkout.' 12:00';
 }

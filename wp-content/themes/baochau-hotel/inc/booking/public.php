@@ -214,10 +214,10 @@ function bch_receipt($r) {
     if ($pending) {
         $bank=json_decode($r->bank,true)?:[];
         echo '<div class="manual-deposit"><h3>Chuyển khoản cọc để xác nhận phòng</h3><p>Vui lòng chuyển khoản theo thông tin bên dưới. Khách sạn sẽ kiểm tra và xác nhận thủ công sau khi nhận đủ tiền cọc.</p><dl>';
-        foreach (['Ngân hàng'=>$bank['bank']??'','Số tài khoản'=>$bank['account']??'','Chủ tài khoản'=>$bank['holder']??'','Số tiền cọc (30%)'=>bch_money($r->deposit),'Nội dung chuyển khoản'=>$r->code] as $label=>$value) echo '<dt>'.esc_html($label).'</dt><dd>'.esc_html($value).'</dd>';
+        foreach (['Ngân hàng'=>$bank['bank']??'','Số tài khoản'=>$bank['account']??'','Chủ tài khoản'=>$bank['holder']??'','Số tiền cọc (30%)'=>bch_money($r->deposit),'Nội dung chuyển khoản'=>$r->code.' đặt cọc phòng nghỉ'] as $label=>$value) echo '<dt>'.esc_html($label).'</dt><dd>'.esc_html($value).'</dd>';
         echo '</dl>';
         if (!empty($bank['qr_url'])) echo '<figure class="deposit-qr"><a data-qr-zoom aria-label="Phóng to mã QR tài khoản nhận cọc" href="'.esc_url($bank['qr_url']).'" target="_blank" rel="noopener"><img src="'.esc_url($bank['qr_url']).'" alt="Mã QR tài khoản nhận cọc" width="320" height="320"></a><figcaption>Quét QR hoặc bấm ảnh để mở và lưu. Nhập đúng số tiền cọc và mã đặt phòng ở trên.</figcaption></figure>';
-        echo '<p>Chuyển khoản trước <strong>'.esc_html(wp_date('d/m/Y H:i',strtotime($r->expires_at.' UTC'),new DateTimeZone('Asia/Ho_Chi_Minh'))).'</strong> (giờ Việt Nam).</p><p>Đơn đang chờ nhận cọc. Lưu lại mã đặt phòng để liên hệ lễ tân.</p></div>';
+        echo '<p>Chuyển khoản trước <strong>'.esc_html(wp_date('H:i - d/m/Y',strtotime($r->expires_at.' UTC'),new DateTimeZone('Asia/Ho_Chi_Minh'))).'</strong> (giờ Việt Nam).</p><p>Đơn đang chờ nhận cọc. Lưu lại mã đặt phòng để liên hệ lễ tân.</p></div>';
     }
     if ($expired || in_array($r->status,['expired','cancelled'],true)) echo '<p class="notice">Không chuyển khoản cho đơn này. Nếu đã chuyển tiền, liên hệ lễ tân để kiểm tra; không tự khôi phục đơn.</p>';
     if ($r->status==='checked_in') {

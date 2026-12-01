@@ -133,8 +133,10 @@ function bch_booking_code() {
     global $wpdb;
     $alphabet='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
     for ($attempt=0;$attempt<20;$attempt++) {
-        $code='';
-        for ($i=0;$i<4;$i++) $code.=$alphabet[random_int(0,strlen($alphabet)-1)];
+        do {
+            $code='';
+            for ($i=0;$i<4;$i++) $code.=$alphabet[random_int(0,strlen($alphabet)-1)];
+        } while (!preg_match('/[A-Z]/',$code) || !preg_match('/[2-9]/',$code));
         $existing=$wpdb->get_var($wpdb->prepare('SELECT code FROM '.bch_table('bookings').' WHERE code=%s',$code));
         if ($wpdb->last_error) throw new RuntimeException('Không kiểm tra được mã đặt phòng. Vui lòng thử lại.');
         if ($existing===null) return $code;
@@ -244,11 +246,11 @@ function bch_balance_due($r) { return max(0,(int)$r->total-(int)$r->deposit-(int
 function bch_receipt_text($r,$for_reception=false) {
     $bank=json_decode($r->bank,true); $tz=new DateTimeZone('Asia/Ho_Chi_Minh');
     $upgrade=bch_upgrade_description($r);
-    $stay_text=bch_stay_label($r);
+    $stay_text=bch_stay_label($r,true);
     $contact=$for_reception?'':"\n".bch_settings()['contact'];
     $policy=$for_reception?'':"\n".BCH_POLICY;
-    if ($r->status==='checked_in') return "$upgrade\nMã: $r->code\nTrạng thái: Đã nhận phòng\nPhòng: $r->room_name\n$stay_text\nTổng tiền phòng: ".bch_money($r->total)."\nĐã thu đủ tiền phòng.\nThu khi nhận phòng: ".bch_money($r->balance_paid)."\nCòn lại: ".bch_money(bch_balance_due($r))."\nNhận phòng lúc: ".wp_date('d/m/Y H:i',strtotime($r->checked_in_at.' UTC'),$tz)." (giờ Việt Nam)".$contact;
-    return "$upgrade\nMã: $r->code\nTrạng thái: ".bch_status($r->status)."\nPhòng: $r->room_name\n$stay_text\nTổng: ".bch_money($r->total)."\nCọc 30%: ".bch_money($r->deposit)."\nCòn lại: ".bch_money(bch_balance_due($r))."\nNgân hàng: {$bank['bank']}\nChủ tài khoản: {$bank['holder']}\nSố tài khoản: {$bank['account']}\nNội dung chuyển khoản: $r->code\nHạn giữ chỗ: ".wp_date('d/m/Y H:i',strtotime($r->expires_at.' UTC'),$tz)." (giờ Việt Nam)".$policy.$contact;
+    if ($r->status==='checked_in') return "$upgrade\nMã: $r->code\nTrạng thái: Đã nhận phòng\nPhòng: $r->room_name\n$stay_text\nTổng tiền phòng: ".bch_money($r->total)."\nĐã thu đủ tiền phòng.\nThu khi nhận phòng: ".bch_money($r->balance_paid)."\nCòn lại: ".bch_money(bch_balance_due($r))."\nNhận phòng lúc: ".wp_date('H:i - d/m/Y',strtotime($r->checked_in_at.' UTC'),$tz)." (giờ Việt Nam)".$contact;
+    return "$upgrade\nMã: $r->code\nTrạng thái: ".bch_status($r->status)."\nPhòng: $r->room_name\n$stay_text\nTổng: ".bch_money($r->total)."\nCọc 30%: ".bch_money($r->deposit)."\nCòn lại: ".bch_money(bch_balance_due($r))."\nNgân hàng: {$bank['bank']}\nChủ tài khoản: {$bank['holder']}\nSố tài khoản: {$bank['account']}\nNội dung chuyển khoản: $r->code đặt cọc phòng nghỉ\nHạn giữ chỗ: ".wp_date('H:i - d/m/Y',strtotime($r->expires_at.' UTC'),$tz)." (giờ Việt Nam)".$policy.$contact;
 }
 function bch_reception_mail($r) {
     $s=bch_settings();
