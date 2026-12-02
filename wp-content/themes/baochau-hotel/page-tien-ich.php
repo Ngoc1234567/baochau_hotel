@@ -13,6 +13,9 @@ ob_start(); bch_page_content();
 [$amenities_body,$walk_content]=bch_split_amenities_walk(ob_get_clean());
 $walk_card=bch_amenities_walk_card(get_the_ID());
 if ($walk_card) $walk_content=$walk_card;
+?>
+<?php if ($walk_content): ?><section class="amenities-walk editor-content" aria-label="Dạo bộ khám phá phố thị"><?php echo bch_amenities_walk_images($walk_content,get_the_ID()); ?></section><?php endif; ?>
+<?php
 if (trim($amenities_body)): ?><div class="amenities-page-content editor-content"><?php echo $amenities_body; ?></div><?php endif; ?>
 <div class="acf-service-grid">
 <?php for ($i=1;$i<=5;$i++):
@@ -28,6 +31,5 @@ if (trim($amenities_body)): ?><div class="amenities-page-content editor-content"
 </div></article>
 <?php endfor; ?>
 </div>
-<?php if ($walk_content): ?><section class="amenities-walk editor-content" aria-label="Dạo bộ khám phá phố thị"><?php echo bch_amenities_walk_images($walk_content,get_the_ID()); ?></section><?php endif; ?>
 <?php get_template_part('template-parts/location'); ?>
 <?php bch_page_demo_note(); endwhile; ?><a class="button" href="<?php echo esc_url(bch_page_url('lien-he')); ?>">Liên hệ để được tư vấn</a></main><?php get_footer(); ?>
