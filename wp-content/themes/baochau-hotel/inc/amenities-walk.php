@@ -3,9 +3,11 @@ defined('ABSPATH') || exit;
 
 /** The amenities editor stores the walking destinations as a service card. */
 function bch_amenities_walk_card($post_id) {
-    for ($i=1;$i<=6;$i++) {
+    // Slot 6 is the dedicated walking section; its heading is editable.
+    // Older pages may still store this card in one of slots 1–5.
+    foreach ([6,1,2,3,4,5] as $i) {
         $title=(string)bch_field('bch_service_'.$i.'_title','',$post_id);
-        if (sanitize_title($title)!=='dao-bo-kham-pha-pho-thi') continue;
+        if (trim($title)==='' || ($i!==6 && sanitize_title($title)!=='dao-bo-kham-pha-pho-thi')) continue;
         $items=array_filter(array_map('trim',preg_split('/\R/u',(string)bch_field('bch_service_'.$i.'_text','',$post_id))));
         $html='<h2>'.esc_html($title).'</h2>';
         if ($image=absint(bch_field('bch_service_'.$i.'_image','',$post_id))) {

@@ -27,19 +27,19 @@ function bch_update_amenities_content() {
         if (!add_post_meta($page->ID, '_bch_amenities_before_20261126', $backup, true)) return;
     }
 
-    $intro = '';
-    $result = wp_update_post(['ID' => $page->ID, 'post_content' => $intro], true);
-    if (is_wp_error($result)) return;
     $set = function ($name, $value) use ($page) {
+        // Defaults must never replace a field that an editor has already saved,
+        // including an intentionally empty field.
+        if (metadata_exists('post', $page->ID, $name)) return;
         update_post_meta($page->ID, $name, $value);
         update_post_meta($page->ID, '_'.$name, 'field_'.$name);
     };
-    $set('bch_page_body', $intro);
+    $set('bch_page_body', $page->post_content);
     foreach ($cards as $index => $card) {
         $prefix = 'bch_service_'.($index + 1).'_';
         $set($prefix.'title', $card[0]);
         $set($prefix.'text', $card[1]);
-        $set($prefix.'image', '');
+        // Keep image selections already saved by the hotel.
     }
     update_option('bch_amenities_content_version', '2026-11-26');
 }
