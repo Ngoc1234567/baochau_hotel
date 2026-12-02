@@ -4,6 +4,7 @@ defined('ABSPATH') || exit;
 if (!function_exists('bch_settings')) require_once __DIR__.'/inc/booking/bootstrap.php';
 require_once __DIR__.'/inc/pages.php';
 require_once __DIR__.'/inc/acf-pages.php';
+require_once __DIR__.'/inc/contact-address.php';
 require_once __DIR__.'/inc/amenities.php';
 require_once __DIR__.'/inc/amenities-walk.php';
 add_action('after_setup_theme',function () { add_theme_support('title-tag'); add_theme_support('custom-logo'); add_theme_support('post-thumbnails'); add_theme_support('html5',['search-form','gallery','caption','style','script']); register_nav_menus(['primary'=>'Menu chính']); });
