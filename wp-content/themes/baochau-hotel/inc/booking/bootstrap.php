@@ -11,7 +11,7 @@ require_once __DIR__ . '/counter.php';
 require_once __DIR__ . '/public.php';
 add_filter('cron_schedules', function ($s) { $s['bch_minute'] = ['interval'=>60,'display'=>'Mỗi phút']; return $s; });
 add_action('init', function () {
-    if (get_option('bch_schema') !== '7') bch_install();
+    if (get_option('bch_schema') !== '8') bch_install();
     if (!wp_next_scheduled('bch_expire')) wp_schedule_event(time(), 'bch_minute', 'bch_expire');
 });
 add_action('bch_expire', 'bch_expire');
@@ -41,6 +41,12 @@ function bch_guest_name($name) {
     $lower=preg_split('//u','àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ',-1,PREG_SPLIT_NO_EMPTY);
     $upper=preg_split('//u','ÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ',-1,PREG_SPLIT_NO_EMPTY);
     return strtoupper(strtr($name,array_combine($lower,$upper)));
+}
+function bch_booking_notes($value) {
+    if (!is_string($value)) throw new InvalidArgumentException('Ghi chú yêu cầu riêng không hợp lệ.');
+    $notes=sanitize_textarea_field($value);
+    if (!preg_match('/^.{0,2000}$/usD',$notes)) throw new InvalidArgumentException('Ghi chú yêu cầu riêng tối đa 2.000 ký tự.');
+    return $notes;
 }
 function bch_url($args=[]) { return add_query_arg($args, get_permalink((int)get_option('bch_booking_page')) ?: home_url('/')); }
 function bch_status($s) { return ['pending'=>'Chờ cọc','confirmed'=>'Đã xác nhận','checked_in'=>'Đã nhận phòng','expired'=>'Hết hạn','cancelled'=>'Đã hủy'][$s] ?? $s; }

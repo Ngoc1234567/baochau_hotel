@@ -60,6 +60,7 @@ function bch_booking_screen() {
         if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['bch_hold'])) {
             if (!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce']??'')),'bch_hold')) throw new RuntimeException('Phiên đã hết hạn. Vui lòng tải lại trang.');
             $data=[]; foreach (['in','out','key','token','name','phone','email'] as $k) $data[$k]=sanitize_text_field(wp_unslash($_POST[$k === 'name' ? 'guest_name' : $k]??''));
+            $data['notes']=bch_booking_notes(wp_unslash($_POST['notes']??''));
             foreach (['room','guests','quoted','allocated_room','upgrade_consent'] as $k) $data[$k]=absint($_POST[$k === 'name' ? 'guest_name' : $k]??0);
             if (empty($_POST['agree'])) throw new RuntimeException('Vui lòng đồng ý chính sách đặt cọc.');
             if (!hash_equals($_COOKIE['bch_booking_access']??'',$data['token'])) throw new RuntimeException('Phiên đặt phòng đã thay đổi. Vui lòng tải lại trang và thử lại.');
@@ -79,6 +80,7 @@ function bch_booking_screen() {
             if (!$room) throw new RuntimeException('Vui lòng chọn hạng phòng.');
             $quote=bch_price($room,$days,$guests);
             $guest=[]; foreach (['name','phone','email'] as $key) $guest[$key]=sanitize_text_field(wp_unslash($_POST[$key === 'name' ? 'guest_name' : $key]??''));
+            $guest['notes']=bch_booking_notes(wp_unslash($_POST['notes']??''));
             if (!$guest['name'] || strlen($guest['name'])>190 || ($guest['email']!=='' && !is_email($guest['email'])) || strlen($guest['email'])>190 || !preg_match('/^[+0-9 ()-]{8,25}$/',$guest['phone'])) throw new RuntimeException('Vui lòng nhập đúng họ tên, số điện thoại và email (nếu có) để tiếp tục.');
             $existing=bch_duplicate_booking($guest['email'],$guest['phone'],$in,$out);
             if ($existing) {
@@ -123,6 +125,7 @@ function bch_booking_screen() {
         echo '<div class="notice error" role="alert">'.esc_html($e->getMessage()).'</div><p><a href="'.esc_url(bch_url()).'">Quay lại tìm phòng</a></p>';
         if (isset($_POST['bch_preview'])) {
             $values=[]; foreach (['name','phone','email','in','out','guests','room'] as $key) $values[$key]=sanitize_text_field(wp_unslash($_POST[$key === 'name' ? 'guest_name' : $key]??''));
+            $values['notes']=is_string($_POST['notes']??'')?sanitize_textarea_field(wp_unslash($_POST['notes']??'')):'';
             bch_reservation_form($values);
         }
     }
@@ -147,6 +150,7 @@ function bch_checkout($room,$q,$in,$out,$guests,$guest=[],$part='all') {
     if ($part!=='form') bch_checkout_summary($room,$q,$in,$out,$guests);
     echo '<form method="post" action="'.esc_url(bch_url()).'" class="guest-form">';
     echo '<h2>Thông tin khách</h2><label>Họ tên<input name="guest_name" autocomplete="name" maxlength="190" value="'.esc_attr($guest['name']??'').'" required></label><label>Số điện thoại (Zalo)<input type="tel" name="phone" autocomplete="tel" maxlength="25" value="'.esc_attr($guest['phone']??'').'" required></label><label>Email (không bắt buộc)<input type="email" name="email" autocomplete="email" maxlength="190" value="'.esc_attr($guest['email']??'').'"></label>';
+    echo '<label>Ghi chú yêu cầu riêng (Giờ nhận/trả phòng, sắp xếp giường...)<textarea name="notes" rows="4" maxlength="2000">'.esc_textarea($guest['notes']??'').'</textarea></label>';
     $bank=bch_settings();
     echo '<div class="manual-deposit"><h3>Thông tin chuyển khoản cọc</h3><dl>';
     foreach (['Ngân hàng'=>$bank['bank'],'Số tài khoản'=>$bank['account'],'Chủ tài khoản'=>$bank['holder'],'Tiền cọc (30%)'=>bch_money($q['deposit'])] as $label=>$value) echo '<dt>'.esc_html($label).'</dt><dd>'.esc_html($value).'</dd>';
@@ -162,7 +166,7 @@ function bch_checkout($room,$q,$in,$out,$guests,$guest=[],$part='all') {
 function bch_reservation_form($values=[],$collapsed=false,$compact=false,$checkout_part='all') {
     if ($checkout_part!=='summary') bch_recent_booking_links();
     if (!array_filter(bch_rooms(),fn($room)=>(int)$room->quantity>0)) { echo '<p id="thong-tin-dat-phong" class="notice">Các hạng phòng chưa mở đặt online. Vui lòng liên hệ lễ tân để kiểm tra phòng trống.</p>'; return; }
-    $v=wp_parse_args($values,['name'=>'','phone'=>'','email'=>'','in'=>'','out'=>'','guests'=>2,'room'=>0]);
+    $v=wp_parse_args($values,['name'=>'','phone'=>'','email'=>'','notes'=>'','in'=>'','out'=>'','guests'=>2,'room'=>0]);
     $fixed_room=$compact?bch_room(absint($v['room'])):null;
     if ($fixed_room) $v['guests']=min((int)$fixed_room->capacity,max(1,(int)$v['guests']));
     [$v['in'],$v['out'],$today,$next]=bch_form_dates($v['in'],$v['out']);
@@ -194,6 +198,7 @@ function bch_reservation_form($values=[],$collapsed=false,$compact=false,$checko
                     <label>Chọn hạng phòng <span aria-hidden="true">*</span><select name="room" required><option value="">Chọn phòng bạn yêu thích</option><?php foreach (bch_rooms() as $r) { if ((int)$r->quantity<1) continue; echo '<option value="'.esc_attr($r->id).'" '.selected($v['room'],$r->id,false).'>'.esc_html($r->name.' · tối đa '.$r->capacity.' khách').'</option>'; } ?></select></label>
                     <?php endif; ?>
                     <label class="reservation-wide">Email (không bắt buộc)<input name="email" type="email" autocomplete="email" maxlength="190" placeholder="Email nhận thông tin đặt phòng" value="<?php echo esc_attr($v['email']); ?>"></label>
+                    <label class="reservation-wide">Ghi chú yêu cầu riêng (Giờ nhận/trả phòng, sắp xếp giường...)<textarea name="notes" rows="4" maxlength="2000"><?php echo esc_textarea($v['notes']); ?></textarea></label>
                 </div>
                 <p class="reservation-help">Các trường có dấu * là bắt buộc. Mỗi yêu cầu đặt 1 phòng. Bước này chưa tạo đơn hoặc giữ phòng.</p>
                 <button type="submit" name="bch_preview" value="1">Kiểm tra phòng & xem giá</button>
@@ -216,6 +221,7 @@ function bch_receipt($r) {
     $pending=$r->status==='pending' && strtotime($r->expires_at.' UTC')>time();
     $expired=$r->status==='pending' && !$pending;
     echo '<section class="receipt"><p class="eyebrow">THÔNG TIN GIỮ CHỖ</p><h2>'.esc_html(bch_status($expired?'expired':$r->status)).'</h2><p>Mã đặt phòng: <strong>'.esc_html($r->code).'</strong></p><p>'.esc_html($r->room_name).' · '.esc_html(bch_stay_label($r)).' · '.esc_html($r->guests).' khách</p><p>Tổng tiền phòng: <strong>'.esc_html(bch_money($r->total)).'</strong></p>';
+    if (!empty($r->notes)) echo '<div class="booking-notes"><strong>Ghi chú yêu cầu riêng</strong><p>'.nl2br(esc_html($r->notes)).'</p></div>';
     if ($pending) {
         $bank=json_decode($r->bank,true)?:[];
         echo '<div class="manual-deposit"><h3>Chuyển khoản cọc để xác nhận phòng</h3><p>Vui lòng chuyển khoản theo thông tin bên dưới. Khách sạn sẽ kiểm tra và xác nhận thủ công sau khi nhận đủ tiền cọc.</p><dl>';

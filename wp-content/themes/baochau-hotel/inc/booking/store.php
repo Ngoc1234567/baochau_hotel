@@ -41,6 +41,7 @@ function bch_install() {
  name varchar(190) NOT NULL,
  phone varchar(40) NOT NULL,
  email varchar(190) NOT NULL,
+ notes text DEFAULT NULL,
  total bigint(20) NOT NULL,
  deposit bigint(20) NOT NULL,
  bank text NOT NULL,
@@ -87,7 +88,7 @@ function bch_install() {
         }
         update_option('bch_hourly_prices_v1',1);
     }
-    update_option('bch_schema','7');
+    update_option('bch_schema','8');
 }
 /** All inventory writes share this DB advisory lock and transaction. */
 function bch_atomic($fn) {
@@ -159,12 +160,14 @@ function bch_hold($data,$at_counter=false) {
     $days=$stay['days'];
     if (!preg_match('/^[a-f0-9]{64}$/',$data['key']) || !preg_match('/^[a-f0-9]{64}$/',$data['token'])) throw new InvalidArgumentException('Phiên giữ chỗ không hợp lệ.');
     $data['name']=bch_guest_name($data['name']);
+    $data['notes']=bch_booking_notes($data['notes']??'');
     if (!$data['name'] || strlen($data['name'])>190 || ($data['email']!=='' && !is_email($data['email'])) || strlen($data['email'])>190 || !preg_match('/^[+0-9 ()-]{8,25}$/',$data['phone'])) throw new InvalidArgumentException('Vui lòng nhập đúng họ tên, điện thoại và email (nếu có).');
     $data['room']=(int)$data['room'];
     $allocated_id=(int)($data['allocated_room']??$data['room']);
     $accepted=!empty($data['upgrade_consent']);
     $fingerprint=hash('sha256',wp_json_encode([$data['room'],$data['in'],$data['out'],$data['guests'],$data['name'],$data['phone'],$data['email'],$allocated_id,$accepted]));
     $fingerprint=hash('sha256',$fingerprint.'|'.$stay['type'].'|'.$stay['start'].'|'.$stay['end']);
+    if ($data['notes']!=='') $fingerprint=hash('sha256',$fingerprint.'|notes|'.$data['notes']);
     if ($at_counter) $fingerprint=hash('sha256',$fingerprint.'|counter|'.get_current_user_id().'|'.$initial_status.'|'.($data['paid']??'').'|'.(!empty($data['payment_verified'])?'1':'0'));
     $created=false;
     $booking=bch_atomic(function () use ($data,$days,$fingerprint,$allocated_id,$accepted,$at_counter,$initial_status,$stay,&$created) {
@@ -194,7 +197,7 @@ function bch_hold($data,$at_counter=false) {
         if ($at_counter && $required_paid>0 && empty($data['payment_verified'])) throw new RuntimeException('Vui lòng xác nhận đã thực thu số tiền trên.');
         $s=bch_settings(); $code=bch_booking_code();
         $now=strtotime($wpdb->get_var('SELECT UTC_TIMESTAMP()').' UTC');
-        $ok=$wpdb->insert($b,['code'=>$code,'token_hash'=>hash('sha256',$data['token']),'request_key'=>$data['key'],'fingerprint'=>$fingerprint,'room_id'=>$allocated->id,'room_name'=>$allocated->name,'requested_room_id'=>$room->id,'requested_room_name'=>$room->name,'upgrade_accepted'=>$upgraded?1:0,'checkin'=>$data['in'],'checkout'=>$data['out'],'stay_type'=>$stay['type'],'starts_at'=>$stay['start'],'ends_at'=>$stay['end'],'guests'=>$data['guests'],'name'=>$data['name'],'phone'=>$data['phone'],'email'=>$data['email'],'total'=>$quote['total'],'deposit'=>($at_counter && $initial_status==='checked_in'?0:$quote['deposit']),'nightly'=>wp_json_encode($quote['nightly']),'bank'=>wp_json_encode(array_intersect_key($s,array_flip(['bank','holder','account','qr_url']))),'source'=>$at_counter?'counter':'website','created_by'=>$at_counter?get_current_user_id():null,'status'=>$initial_status,'confirmed_at'=>$initial_status!=='pending'?gmdate('Y-m-d H:i:s',$now):null,'confirmed_by'=>$initial_status!=='pending'?get_current_user_id():null,'checked_in_at'=>$initial_status==='checked_in'?gmdate('Y-m-d H:i:s',$now):null,'checked_in_by'=>$initial_status==='checked_in'?get_current_user_id():null,'balance_paid'=>$initial_status==='checked_in'?$quote['total']:0,'expires_at'=>gmdate('Y-m-d H:i:s',$now+max(1,min(48,(int)$s['hours']))*3600),'created_at'=>gmdate('Y-m-d H:i:s',$now)]);
+        $ok=$wpdb->insert($b,['code'=>$code,'token_hash'=>hash('sha256',$data['token']),'request_key'=>$data['key'],'fingerprint'=>$fingerprint,'room_id'=>$allocated->id,'room_name'=>$allocated->name,'requested_room_id'=>$room->id,'requested_room_name'=>$room->name,'upgrade_accepted'=>$upgraded?1:0,'checkin'=>$data['in'],'checkout'=>$data['out'],'stay_type'=>$stay['type'],'starts_at'=>$stay['start'],'ends_at'=>$stay['end'],'guests'=>$data['guests'],'name'=>$data['name'],'phone'=>$data['phone'],'email'=>$data['email'],'notes'=>$data['notes'],'total'=>$quote['total'],'deposit'=>($at_counter && $initial_status==='checked_in'?0:$quote['deposit']),'nightly'=>wp_json_encode($quote['nightly']),'bank'=>wp_json_encode(array_intersect_key($s,array_flip(['bank','holder','account','qr_url']))),'source'=>$at_counter?'counter':'website','created_by'=>$at_counter?get_current_user_id():null,'status'=>$initial_status,'confirmed_at'=>$initial_status!=='pending'?gmdate('Y-m-d H:i:s',$now):null,'confirmed_by'=>$initial_status!=='pending'?get_current_user_id():null,'checked_in_at'=>$initial_status==='checked_in'?gmdate('Y-m-d H:i:s',$now):null,'checked_in_by'=>$initial_status==='checked_in'?get_current_user_id():null,'balance_paid'=>$initial_status==='checked_in'?$quote['total']:0,'expires_at'=>gmdate('Y-m-d H:i:s',$now+max(1,min(48,(int)$s['hours']))*3600),'created_at'=>gmdate('Y-m-d H:i:s',$now)]);
         if (!$ok) throw new RuntimeException('Không lưu được đơn. Vui lòng thử lại.');
         $created=true;
         return $wpdb->get_row($wpdb->prepare("SELECT * FROM $b WHERE id=%d",$wpdb->insert_id));
@@ -248,6 +251,7 @@ function bch_receipt_text($r,$for_reception=false) {
     $bank=json_decode($r->bank,true); $tz=new DateTimeZone('Asia/Ho_Chi_Minh');
     $upgrade=bch_upgrade_description($r);
     $stay_text=bch_stay_label($r);
+    if (!empty($r->notes)) $stay_text.="\nGhi chú yêu cầu riêng: ".$r->notes;
     $contact=$for_reception?'':"\n".bch_settings()['contact'];
     $policy=$for_reception?'':"\n".bch_settings()['deposit_policy'];
     if ($r->status==='checked_in') return "$upgrade\nMã: $r->code\nTrạng thái: Đã nhận phòng\nPhòng: $r->room_name\n$stay_text\nTổng tiền phòng: ".bch_money($r->total)."\nĐã thu đủ tiền phòng.\nThu khi nhận phòng: ".bch_money($r->balance_paid)."\nCòn lại: ".bch_money(bch_balance_due($r))."\nNhận phòng lúc: ".wp_date('H:i - d/m/Y',strtotime($r->checked_in_at.' UTC'),$tz)." (giờ Việt Nam)".$contact;

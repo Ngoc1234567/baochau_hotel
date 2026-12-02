@@ -45,6 +45,13 @@
 .bch-admin .bch-table tbody tr:hover { background: #fafcfe; }
 .bch-admin .bch-table tbody th a { font-weight: 600; text-decoration: none; }
 .bch-admin .bch-status { display: inline-block; padding: 3px 10px; border-radius: 5px; font-weight: 600; font-size: 12px; white-space: nowrap; background: #edf0f3; color: #465463; }
+.bch-admin .bch-room-quantity { margin: 0; min-width: 124px; }
+.bch-admin .bch-quantity-controls { display: inline-flex; align-items: center; gap: 8px; }
+.bch-admin .bch-quantity-controls .button { min-width: 36px; min-height: 36px; padding: 0 8px; font-size: 20px; }
+.bch-admin .bch-quantity-controls output { min-width: 28px; text-align: center; font-weight: 600; }
+.bch-admin .bch-quantity-message { display: block; max-width: 200px; font-size: 12px; color: #1c623b; margin-top: 6px; }
+.bch-admin .bch-quantity-message:empty { display: none; }
+.bch-admin .bch-quantity-message.is-error { color: #9c3030; }
 .bch-admin .bch-status-pending { background: #fff2cf; color: #785000; }
 .bch-admin .bch-status-confirmed { background: #e4f3e9; color: #1c623b; }
 .bch-admin .bch-status-checked_in { background: #e5efff; color: #1d5091; }

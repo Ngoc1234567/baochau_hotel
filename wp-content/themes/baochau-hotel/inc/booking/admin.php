@@ -10,6 +10,7 @@ add_action('admin_enqueue_scripts',function () {
         wp_enqueue_script('bch-settings',get_template_directory_uri().'/assets/admin-settings.js',['media-views'],'1.0.0',true);
     }
     if (($_GET['page']??'')!=='bch-rooms' || !current_user_can('manage_options')) return;
+    wp_enqueue_script('bch-room-quantity',get_template_directory_uri().'/assets/admin-room-quantity.js',[],filemtime(get_template_directory().'/assets/admin-room-quantity.js'),true);
     wp_enqueue_media();
     wp_enqueue_script('bch-room-images',get_template_directory_uri().'/assets/admin-rooms.js',['media-views'],'1.0.0',true);
     wp_enqueue_style('bch-room-images',get_template_directory_uri().'/assets/admin-rooms.css',[],'1.0.0');
@@ -77,12 +78,42 @@ function bch_admin_settings() {
     echo '<p><label><input type="checkbox" name="reception_mail" value="1" '.checked($s['reception_mail'],1,false).'> Gửi email cho lễ tân khi có đơn mới từ website</label></p><p class="description">Gửi ngay sau khi lưu đơn thành công, kể cả khách không nhập email. Hoạt động độc lập với email gửi khách. Cần cấu hình SMTP và kiểm tra nhận thư trên hosting trước khi sử dụng.</p>';
     submit_button(); echo '</form></div>';
 }
+function bch_adjust_room_quantity($id,$delta) {
+    if (!current_user_can('manage_options')) throw new RuntimeException('Bạn không có quyền sửa hạng phòng.');
+    if ($id<1 || !in_array($delta,[-1,1],true)) throw new InvalidArgumentException('Thao tác tăng/giảm không hợp lệ.');
+    return bch_atomic(function () use ($id,$delta) {
+        global $wpdb;
+        $room=bch_room($id);
+        if (!$room) throw new RuntimeException('Hạng phòng không tồn tại, đã lưu trữ hoặc đang trong thùng rác.');
+        $quantity=(int)$room->quantity+$delta;
+        if ($quantity<0 || $quantity>10000) throw new RuntimeException('Số phòng phải từ 0 đến 10.000.');
+        if ($delta<0) {
+            $bookings=bch_overlap_rows('1000-01-01 00:00:00','9999-12-31 23:59:59',$id);
+            if (bch_peak_occupancy($bookings)>$quantity) throw new RuntimeException('Số phòng mới thấp hơn số phòng đang được giữ/đã xác nhận.');
+        }
+        if ($wpdb->update(bch_table('rooms'),['quantity'=>$quantity],['id'=>$id])===false) throw new RuntimeException('Không lưu được số phòng.');
+        $rooms=bch_rooms();
+        if ($wpdb->last_error) throw new RuntimeException('Không đọc được tổng số phòng.');
+        return ['id'=>$id,'quantity'=>$quantity,'total'=>array_sum(array_map(fn($r)=>(int)$r->quantity,$rooms))];
+    });
+}
+add_action('wp_ajax_bch_room_quantity',function () {
+    if (!current_user_can('manage_options')) wp_send_json_error(['message'=>'Bạn không có quyền sửa hạng phòng.'],403);
+    if (!check_ajax_referer('bch_rooms','_wpnonce',false)) wp_send_json_error(['message'=>'Phiên đã hết hạn. Vui lòng tải lại trang.'],403);
+    try {
+        $result=bch_adjust_room_quantity(absint($_POST['id']??0),(int)($_POST['delta']??0));
+        wp_send_json_success($result);
+    } catch (Throwable $e) { wp_send_json_error(['message'=>$e->getMessage()],400); }
+});
 function bch_admin_rooms() {
     if (!current_user_can('manage_options')) return;
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         check_admin_referer('bch_rooms');
         try {
-            if (isset($_POST['room_action'])) {
+            if (($_POST['room_action']??'')==='quantity') {
+                bch_adjust_room_quantity(absint($_POST['id']??0),(int)($_POST['delta']??0));
+                echo '<div class="notice notice-success"><p>Đã cập nhật số phòng.</p></div>';
+            } elseif (isset($_POST['room_action'])) {
                 $action=sanitize_key($_POST['room_action']);
                 if (!in_array($action,['trash','restore'],true)) throw new RuntimeException('Thao tác không hợp lệ.');
                 bch_atomic(function () use ($action) {
@@ -133,14 +164,19 @@ function bch_admin_rooms() {
     echo '<nav class="bch-filters" aria-label="Lọc hạng phòng"><a '.(!$trash?'aria-current="page" ':'').'href="'.esc_url(admin_url('admin.php?page=bch-rooms')).'">Danh sách hạng phòng</a><a '.($trash?'aria-current="page" ':'').'href="'.esc_url(admin_url('admin.php?page=bch-rooms&view=trash')).'">Thùng rác ('.count($deleted).')</a></nav>';
     $retired=array_map('intval',get_option('bch_retired_rooms',[]));
     $current=array_filter($all_rooms,fn($room)=>!in_array((int)$room->id,array_merge($retired,$deleted),true));
-    echo '<p class="bch-admin-note"><strong>'.count($current).' hạng phòng · '.array_sum(array_map(fn($room)=>(int)$room->quantity,$current)).' phòng tổng cộng</strong><br>Không tính hạng đã lưu trữ hoặc trong thùng rác.</p>';
+    echo '<p class="bch-admin-note"><strong>'.count($current).' hạng phòng · <span data-room-total>'.array_sum(array_map(fn($room)=>(int)$room->quantity,$current)).'</span> phòng tổng cộng</strong><br>Không tính hạng đã lưu trữ hoặc trong thùng rác.</p>';
     echo '<div class="bch-table-scroll" role="region" aria-label="Danh sách hạng phòng" tabindex="0"><table class="widefat bch-table"><caption class="screen-reader-text">Danh sách hạng phòng Bảo Châu</caption><thead><tr><th scope="col">Hạng phòng</th><th scope="col">Loại giường</th><th scope="col">Số phòng</th><th scope="col">Sức chứa / phòng</th><th scope="col">Giá / đêm</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead><tbody>';
     foreach ($rooms as $room) {
         $url=add_query_arg(['page'=>'bch-rooms','edit'=>$room->id],admin_url('admin.php')).'#bch-room-editor';
         $archived=in_array((int)$room->id,$retired,true);
         $status=$trash?'Trong thùng rác':($archived?'Đã lưu trữ':((int)$room->quantity>0?'Đang kinh doanh':'Tạm ngừng bán'));
         $status_class=$trash?'cancelled':($archived?'expired':((int)$room->quantity>0?'confirmed':'pending'));
-        echo '<tr><th scope="row"><a href="'.esc_url($url).'">'.esc_html($room->name).'</a></th><td>'.esc_html($room->bed).'</td><td>'.esc_html($room->quantity).'</td><td>'.esc_html($room->capacity).' khách</td><td style="white-space:nowrap">'.esc_html(bch_money($room->price)).'</td><td>'.'<span class="bch-status bch-status-'.esc_attr($status_class).'">'.esc_html($status).'</span></td><td><a class="button button-small" href="'.esc_url($url).'" aria-label="'.esc_attr('Sửa '.$room->name).'">Sửa</a>';
+        $quantity_control=esc_html($room->quantity);
+        if (!$trash && !$archived) {
+            $quantity_control='<form method="post" class="bch-room-quantity" action="'.esc_url(admin_url('admin.php?page=bch-rooms')).'" data-ajax-url="'.esc_url(admin_url('admin-ajax.php')).'">'.wp_nonce_field('bch_rooms','_wpnonce',true,false).'<input type="hidden" name="room_action" value="quantity"><input type="hidden" name="id" value="'.esc_attr($room->id).'">';
+            $quantity_control.='<div class="bch-quantity-controls"><button class="button" type="submit" name="delta" value="-1" aria-label="'.esc_attr('Giảm số phòng '.$room->name).'"'.((int)$room->quantity<=0?' disabled':'').'>−</button><output data-quantity-value>'.esc_html($room->quantity).'</output><button class="button" type="submit" name="delta" value="1" aria-label="'.esc_attr('Tăng số phòng '.$room->name).'"'.((int)$room->quantity>=10000?' disabled':'').'>+</button></div><span class="bch-quantity-message" role="status" aria-live="polite"></span></form>';
+        }
+        echo '<tr><th scope="row"><a href="'.esc_url($url).'">'.esc_html($room->name).'</a></th><td>'.esc_html($room->bed).'</td><td>'.$quantity_control.'</td><td>'.esc_html($room->capacity).' khách</td><td style="white-space:nowrap">'.esc_html(bch_money($room->price)).'</td><td>'.'<span class="bch-status bch-status-'.esc_attr($status_class).'">'.esc_html($status).'</span></td><td><a class="button button-small" href="'.esc_url($url).'" aria-label="'.esc_attr('Sửa '.$room->name).'">Sửa</a>';
         echo '<form method="post" action="'.esc_url(admin_url('admin.php?page=bch-rooms'.($trash?'&view=trash':''))).'" style="display:inline-block;margin-left:6px">';
         wp_nonce_field('bch_rooms');
         echo '<input type="hidden" name="id" value="'.esc_attr($room->id).'"><button class="button button-small" type="submit" name="room_action" value="'.($trash?'restore':'trash').'" aria-label="'.esc_attr(($trash?'Khôi phục ':'Xóa ').$room->name).'">'.($trash?'Khôi phục':'Xóa').'</button></form></td></tr>';
@@ -190,7 +226,7 @@ function bch_admin_bookings() {
     echo '<a '.($trash?'aria-current="page" ':'').'href="?page=bch-bookings&view=trash">Thùng rác</a></nav>';
     echo '<div class="bch-table-scroll" role="region" aria-label="Danh sách đơn đặt phòng" tabindex="0"><table class="widefat bch-table bch-bookings-table"><caption class="screen-reader-text">Danh sách đơn đặt phòng Bảo Châu</caption><thead><tr><th scope="col">Đơn / khách</th><th scope="col">Lưu trú</th><th scope="col">Tiền / trạng thái</th><th scope="col">Thao tác</th></tr></thead><tbody>';
     foreach ($rows as $r) {
-        echo '<tr><td><strong class="bch-booking-code">'.esc_html($r->code).'</strong><span class="bch-meta">'.esc_html(($r->source??'website')==='counter'?'Tại quầy · User #'.$r->created_by:'Website').' · '.esc_html(wp_date('H:i - d/m/Y',strtotime($r->created_at.' UTC'),new DateTimeZone('Asia/Ho_Chi_Minh'))).'</span><div class="bch-guest"><strong>'.esc_html($r->name).'</strong><br>'.esc_html($r->phone).'<br>'.esc_html($r->email).'</div></td><td><strong>'.esc_html($r->room_name).'</strong><br>'.esc_html(bch_upgrade_description($r)).'<p class="bch-stay">'.esc_html(bch_stay_label($r)).'</p>'.esc_html($r->guests).' khách</td><td><span class="bch-status bch-status-'.esc_attr(sanitize_key($r->status)).'">'.esc_html(bch_status($r->status)).'</span><dl class="bch-payment"><div><dt>Tổng tiền</dt><dd>'.esc_html(bch_money($r->total)).'</dd></div><div><dt>Tiền cọc</dt><dd>'.esc_html(bch_money($r->deposit)).'</dd></div><div><dt>Còn lại sau cọc</dt><dd>'.esc_html(bch_money(bch_balance_due($r))).'</dd></div></dl><div class="bch-booking-meta">Hạn giữ chỗ: '.esc_html(wp_date('H:i - d/m/Y',strtotime($r->expires_at.' UTC'),new DateTimeZone('Asia/Ho_Chi_Minh'))).'<br>Email khách: '.($r->mail_sent?'đã gửi':'chưa gửi / lỗi');
+        echo '<tr><td><strong class="bch-booking-code">'.esc_html($r->code).'</strong><span class="bch-meta">'.esc_html(($r->source??'website')==='counter'?'Tại quầy · User #'.$r->created_by:'Website').' · '.esc_html(wp_date('H:i - d/m/Y',strtotime($r->created_at.' UTC'),new DateTimeZone('Asia/Ho_Chi_Minh'))).'</span><div class="bch-guest"><strong>'.esc_html($r->name).'</strong><br>'.esc_html($r->phone).'<br>'.esc_html($r->email).'</div>'.(!empty($r->notes)?'<div class="bch-booking-notes"><strong>Ghi chú yêu cầu riêng</strong><br>'.nl2br(esc_html($r->notes)).'</div>':'').'</td><td><strong>'.esc_html($r->room_name).'</strong><br>'.esc_html(bch_upgrade_description($r)).'<p class="bch-stay">'.esc_html(bch_stay_label($r)).'</p>'.esc_html($r->guests).' khách</td><td><span class="bch-status bch-status-'.esc_attr(sanitize_key($r->status)).'">'.esc_html(bch_status($r->status)).'</span><dl class="bch-payment"><div><dt>Tổng tiền</dt><dd>'.esc_html(bch_money($r->total)).'</dd></div><div><dt>Tiền cọc</dt><dd>'.esc_html(bch_money($r->deposit)).'</dd></div><div><dt>Còn lại sau cọc</dt><dd>'.esc_html(bch_money(bch_balance_due($r))).'</dd></div></dl><div class="bch-booking-meta">Hạn giữ chỗ: '.esc_html(wp_date('H:i - d/m/Y',strtotime($r->expires_at.' UTC'),new DateTimeZone('Asia/Ho_Chi_Minh'))).'<br>Email khách: '.($r->mail_sent?'đã gửi':'chưa gửi / lỗi');
         echo '<br>Email lễ tân: '.([0=>'chưa gửi',1=>'đã gửi',2=>'gửi lỗi'][(int)($r->reception_mail_status??0)]??'chưa gửi');
         if ($r->confirmed_at) echo '<br>Xác nhận: '.esc_html(wp_date('H:i - d/m/Y',strtotime($r->confirmed_at.' UTC'),new DateTimeZone('Asia/Ho_Chi_Minh'))).' · User #'.esc_html($r->confirmed_by);
         if ($r->status==='checked_in') echo '<br><strong>Đã thu đủ tiền phòng</strong><br>Thu khi nhận phòng: '.esc_html(bch_money($r->balance_paid)).'<br>Nhận phòng: '.esc_html(wp_date('H:i - d/m/Y',strtotime($r->checked_in_at.' UTC'),new DateTimeZone('Asia/Ho_Chi_Minh'))).' · User #'.esc_html($r->checked_in_by);
